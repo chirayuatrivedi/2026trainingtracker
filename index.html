@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JMT Out-and-Back FKT — 34-Week Training Dashboard</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            alpine: {
+              navy: '#1F3A52',
+              navyDark: '#162B3D',
+              pine: '#2E5B4E',
+              pineLight: '#3D7666',
+              glacier: '#0EA5E9',
+              glacierBlue: '#3B82F6',
+              amber: '#D97706',
+              sage: '#E8F4F0',
+              bg: '#F1F5F9',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Subtle custom scrollbar and smooth transitions */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+    .tab-active {
+      border-bottom: 3px solid #0EA5E9;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .tab-inactive {
+      border-bottom: 3px solid transparent;
+      color: #CBD5E1;
+    }
+    .tab-inactive:hover {
+      color: #FFFFFF;
+      border-bottom-color: rgba(14, 165, 233, 0.4);
+    }
+    /* Hide number input spin buttons for cleaner UI */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="bg-alpine-navy text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Top Row: Title & Utility Actions -->
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-4 gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-emerald-600 flex items-center justify-center shadow-md shrink-0">
+            <!-- Mountain SVG Icon -->
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 20l6-11 4 6 3-4 5 9H3z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">JMT Out-and-Back FKT</h1>
+            <p class="text-xs text-slate-300">34-Week Supported Training Dashboard &bull; Bozeman, MT</p>
+          </div>
+        </div>
+
+        <!-- Utility Buttons + Cloud Sync Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Live Cloud Sync Status Pill -->
+          <button id="cloudStatusPill" onclick="openCloudModal()" title="Open Cloud Sync Settings" class="text-xs text-sky-200 bg-slate-800/80 hover:bg-slate-700/80 border border-sky-500/40 px-2.5 py-1.5 rounded-full flex items-center gap-1.5 transition">
+            <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse inline-block"></span>
+            <span id="cloudStatusText">Connecting to Cloud...</span>
+          </button>
+
+          <!-- Manual Sync Now -->
+          <button onclick="syncNow()" class="px-2.5 py-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition flex items-center gap-1 shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Sync Now
+          </button>
+
+          <!-- Cloud Settings Modal Trigger -->
+          <button onclick="openCloudModal()" class="px-2.5 py-1.5 text-xs font-medium bg-slate-700/80 hover:bg-slate-600 text-white rounded-lg transition border border-slate-600 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+            Cloud Settings
+          </button>
+
+          <button onclick="exportCSV()" class="px-3 py-1.5 text-xs font-medium bg-slate-700/80 hover:bg-slate-600 text-white rounded-lg transition flex items-center gap-1.5 border border-slate-600">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+            Export CSV
+          </button>
+
+          <button onclick="exportJSON()" class="px-3 py-1.5 text-xs font-medium bg-slate-700/80 hover:bg-slate-600 text-white rounded-lg transition border border-slate-600">
+            Backup JSON
+          </button>
+
+          <label class="px-3 py-1.5 text-xs font-medium bg-slate-700/80 hover:bg-slate-600 text-white rounded-lg transition border border-slate-600 cursor-pointer">
+            Import JSON
+            <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importJSON(event)" />
+          </label>
+
+          <button onclick="openResetModal()" class="px-3 py-1.5 text-xs font-medium bg-rose-900/60 hover:bg-rose-800 text-rose-100 rounded-lg transition border border-rose-700/60">
+            Reset Actuals
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex space-x-1 sm:space-x-6 overflow-x-auto -mb-px" aria-label="Main Navigation">
+        <button id="nav-dashboard" onclick="switchTab('dashboard')" class="tab-active py-3 px-2 text-sm whitespace-nowrap transition">
+          Dashboard Overview
+        </button>
+        <button id="nav-weekly" onclick="switchTab('weekly')" class="tab-inactive py-3 px-2 text-sm whitespace-nowrap transition">
+          Weekly &amp; Daily Log
+        </button>
+        <button id="nav-master" onclick="switchTab('master')" class="tab-inactive py-3 px-2 text-sm whitespace-nowrap transition">
+          34-Week Master Schedule
+        </button>
+        <button id="nav-reference" onclick="switchTab('reference')" class="tab-inactive py-3 px-2 text-sm whitespace-nowrap transition">
+          Strength, HR Zones &amp; FKT Ref
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: DASHBOARD OVERVIEW                                        -->
+    <!-- ================================================================ -->
+    <section id="tab-dashboard" class="space-y-6">
+      <!-- Top KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- KPI 1: Hours -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Moving Hours</span>
+            <span id="kpi-hours-pct" class="text-sky-600 font-bold">0%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpi-hours-actual" class="text-2xl font-extrabold text-slate-900">0.0</span>
+            <span class="text-sm text-slate-500">/ <span id="kpi-hours-planned">0</span> hrs</span>
+          </div>
+          <div class="mt-3 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div id="kpi-hours-bar" class="bg-sky-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- KPI 2: Run Miles -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Run Miles</span>
+            <span id="kpi-miles-pct" class="text-emerald-700 font-bold">0%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpi-miles-actual" class="text-2xl font-extrabold text-slate-900">0.0</span>
+            <span class="text-sm text-slate-500">/ <span id="kpi-miles-planned">0</span> mi</span>
+          </div>
+          <div class="mt-3 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div id="kpi-miles-bar" class="bg-alpine-pine h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- KPI 3: Vertical Gain -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Vertical Gain</span>
+            <span id="kpi-vert-pct" class="text-amber-600 font-bold">0%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpi-vert-actual" class="text-2xl font-extrabold text-slate-900">0</span>
+            <span class="text-sm text-slate-500">/ <span id="kpi-vert-planned">0</span> ft</span>
+          </div>
+          <div class="mt-3 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div id="kpi-vert-bar" class="bg-amber-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- KPI 4: Workouts Completed -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Workouts Done</span>
+            <span id="kpi-workouts-pct" class="text-indigo-600 font-bold">0%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpi-workouts-actual" class="text-2xl font-extrabold text-slate-900">0</span>
+            <span class="text-sm text-slate-500">/ <span id="kpi-workouts-planned">0</span> active</span>
+          </div>
+          <div class="mt-3 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div id="kpi-workouts-bar" class="bg-indigo-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- KPI 5: Countdown -->
+        <div class="bg-gradient-to-br from-alpine-navy to-alpine-pine text-white rounded-xl p-4 shadow-sm">
+          <div class="text-xs font-semibold text-sky-200 uppercase tracking-wider">
+            FKT Window Opens
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpi-countdown-days" class="text-2xl font-extrabold">--</span>
+            <span class="text-sm text-slate-200">days</span>
+          </div>
+          <div class="mt-2 text-xs text-slate-300">
+            Target: <strong class="text-white">Fri, Jul 30, 2027</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Chart 1: 34-Week Volume Progression -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">34-Week Volume Progression</h2>
+              <p class="text-xs text-slate-500">Planned Hours vs. Actual Logged Hours per Week</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">Live Sync</span>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="volumeChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Weekly Vertical Gain by Sport -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">Weekly Vertical Gain by Sport</h2>
+              <p class="text-xs text-slate-500">Planned BC Ski + Steep Trail Run vs. Actual Logged Vert</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">ft / week</span>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="vertChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-Phase Progress Cards -->
+      <div>
+        <h2 class="text-base font-bold text-slate-800 mb-3">Periodized Phase Progress</h2>
+        <div id="phaseProgressGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Strava 12-Month Baseline Audit Summary -->
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Strava 12-Month Baseline Audit &rarr; Plan Priorities</h2>
+            <p class="text-xs text-slate-500">Key limiters identified from Dec 2025 – Dec 2026 activity log and how this plan fixes them</p>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-alpine-sage text-alpine-pine">Observed Max HR: ~203–204 bpm</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-slate-500 uppercase">1. Aerobic Polarization</div>
+            <div class="mt-1 text-sm text-slate-700">
+              <strong>Prior Baseline:</strong> 159 bpm median run HR; only <strong>19%</strong> of runs under 150 bpm (heavy gray-zone clustering).
+            </div>
+            <div class="mt-2 text-xs font-medium text-alpine-pine bg-alpine-sage px-2.5 py-1.5 rounded-lg">
+              Plan Fix: 80%+ of running strictly &lt;150 bpm (Z2 Cap) with automated HR warnings in your daily log.
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-slate-500 uppercase">2. Mountain Strength &amp; Eccentrics</div>
+            <div class="mt-1 text-sm text-slate-700">
+              <strong>Prior Baseline:</strong> Only <strong>6 strength sessions</strong> logged in 12 months (5.6 hrs total).
+            </div>
+            <div class="mt-2 text-xs font-medium text-alpine-pine bg-alpine-sage px-2.5 py-1.5 rounded-lg">
+              Plan Fix: 2x/wk full-gym heavy + eccentric quad/glute armor in winter/spring, tapering to 1x/wk maintenance in peak.
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-slate-500 uppercase">3. Low-Impact Steep Vertical</div>
+            <div class="mt-1 text-sm text-slate-700">
+              <strong>Prior Baseline:</strong> 7.1 hrs/wk &amp; 5,609 ft/wk avg; BC skiing averaged 123.6 bpm (pure Z1–Z2).
+            </div>
+            <div class="mt-2 text-xs font-medium text-alpine-pine bg-alpine-sage px-2.5 py-1.5 rounded-lg">
+              Plan Fix: Stack 10–15k ft/wk in winter via steep Bozeman ski touring, then transition to 18–25k ft/wk steep trail running.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: WEEKLY & DAILY LOG (INTERACTIVE USER INPUTS)              -->
+    <!-- ================================================================ -->
+    <section id="tab-weekly" class="hidden space-y-5">
+      <!-- Header Controls -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <!-- Week Selector & Prev/Next -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="changeWeek(-1)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition">
+              &larr; Prev
+            </button>
+            <select id="weekSelector" onchange="selectWeek(parseInt(this.value))" class="flex-1 sm:flex-none min-w-[260px] px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+              <!-- Populated by JS -->
+            </select>
+            <button onclick="changeWeek(1)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition">
+              Next &rarr;
+            </button>
+            <button onclick="jumpToCurrentWeek()" class="px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-lg text-xs font-semibold transition">
+              Jump to Current Week
+            </button>
+          </div>
+
+          <!-- Phase Quick-Filter Pills -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-slate-500 font-medium mr-1">Jump to Phase:</span>
+            <button onclick="selectWeek(1)" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 hover:bg-sky-200 transition">P1: Winter (W1)</button>
+            <button onclick="selectWeek(17)" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">P2: Spring (W17)</button>
+            <button onclick="selectWeek(25)" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition">P3: Peak (W25)</button>
+            <button onclick="selectWeek(32)" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 hover:bg-purple-200 transition">P4: Taper (W32)</button>
+          </div>
+        </div>
+
+        <!-- Selected Week Summary Bar -->
+        <div id="weekSummaryBar" class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- 7 Daily Workout Cards -->
+      <div id="dailyCardsContainer" class="space-y-4">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: 34-WEEK MASTER SCHEDULE                                   -->
+    <!-- ================================================================ -->
+    <section id="tab-master" class="hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">34-Week Master Training Schedule</h2>
+          <p class="text-xs text-slate-500">Click any week row to open and log daily workouts for that week.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="masterPhaseFilter" onchange="renderMasterTable()" class="px-3 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-700">
+            <option value="all">All Phases</option>
+            <option value="1">Phase 1: Winter Rebuild</option>
+            <option value="2">Phase 2: Spring Transition</option>
+            <option value="3">Phase 3: Peak Volume</option>
+            <option value="4">Phase 4: Taper &amp; FKT</option>
+          </select>
+          <select id="masterTypeFilter" onchange="renderMasterTable()" class="px-3 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-700">
+            <option value="all">All Week Types</option>
+            <option value="Build">Build</option>
+            <option value="Deload">Deload</option>
+            <option value="Simulation">Simulation / Big Block</option>
+            <option value="Taper">Taper / FKT</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+              <tr>
+                <th class="px-4 py-3 text-left">Wk</th>
+                <th class="px-4 py-3 text-left">Start Date</th>
+                <th class="px-4 py-3 text-left">Phase</th>
+                <th class="px-4 py-3 text-left">Type</th>
+                <th class="px-4 py-3 text-right">Hours (Act/Plan)</th>
+                <th class="px-4 py-3 text-right">Miles (Act/Plan)</th>
+                <th class="px-4 py-3 text-right">Vert ft (Act/Plan)</th>
+                <th class="px-4 py-3 text-left">Key Milestone / Focus</th>
+                <th class="px-4 py-3 text-right">Done %</th>
+              </tr>
+            </thead>
+            <tbody id="masterTableBody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 4: STRENGTH, HR ZONES & FKT REFERENCE                        -->
+    <!-- ================================================================ -->
+    <section id="tab-reference" class="hidden space-y-6">
+      <!-- Heart Rate Zones Table -->
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Heart Rate Zones Reference</h2>
+            <p class="text-xs text-slate-500">Calibrated to your ~203–204 bpm observed max HR from Strava data</p>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Target: 80%+ running strictly &lt;150 bpm</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 font-semibold">
+              <tr>
+                <th class="px-4 py-2.5 text-left">Zone</th>
+                <th class="px-4 py-2.5 text-left">HR Range</th>
+                <th class="px-4 py-2.5 text-left">RPE / Feel</th>
+                <th class="px-4 py-2.5 text-left">Training Application</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="px-4 py-3 font-bold text-slate-700">Z1 — Recovery</td>
+                <td class="px-4 py-3 font-mono font-semibold">&lt; 138 bpm</td>
+                <td class="px-4 py-3">Very Easy (1–2/10)</td>
+                <td class="px-4 py-3 text-slate-600">Warm-ups, shakeouts, all-day backcountry ski touring base, Day 3–5 FKT hiking.</td>
+              </tr>
+              <tr class="bg-alpine-sage/70">
+                <td class="px-4 py-3 font-bold text-alpine-pine">Z2 — Key Aerobic Cap ★</td>
+                <td class="px-4 py-3 font-mono font-bold text-alpine-pine">138–150 bpm</td>
+                <td class="px-4 py-3 font-medium text-alpine-pine">Conversational (3–4/10)</td>
+                <td class="px-4 py-3 text-slate-800 font-medium">Primary endurance zone. Drop to a brisk power-hike immediately if HR creeps above 150 bpm on climbs.</td>
+              </tr>
+              <tr class="bg-amber-50/50">
+                <td class="px-4 py-3 font-bold text-amber-700">Z3 — Gray Zone / Tempo</td>
+                <td class="px-4 py-3 font-mono font-semibold text-amber-700">151–168 bpm</td>
+                <td class="px-4 py-3">Moderate-Hard (5–6/10)</td>
+                <td class="px-4 py-3 text-slate-600">Avoid on easy days! Used intentionally only on steep BC ski muscular endurance laps or marathon-effort climbs.</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-bold text-rose-700">Z4 — Uphill Threshold</td>
+                <td class="px-4 py-3 font-mono font-semibold text-rose-700">169–184 bpm</td>
+                <td class="px-4 py-3">Hard, Sustainable 20–40m (7–8/10)</td>
+                <td class="px-4 py-3 text-slate-600">Tuesday steep uphill threshold repeats (4–6 x 8 min at 15–20% grade on College 'M' or incline treadmill).</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-bold text-purple-800">Z5 — VO2 Max</td>
+                <td class="px-4 py-3 font-mono font-semibold text-purple-800">185+ bpm</td>
+                <td class="px-4 py-3">Maximal (9–10/10)</td>
+                <td class="px-4 py-3 text-slate-600">Short hill strides or high-altitude surges; rarely needed for a 427-mile multi-day FKT.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Full-Gym Mountain Strength Library -->
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Full-Gym Mountain Strength Library</h2>
+            <p class="text-xs text-slate-500">2x/wk in Winter &amp; Spring (Sessions A &amp; B) &rarr; 1x/wk 25-min Peak Maintenance in June–July</p>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-alpine-sage text-alpine-pine">Eccentric Quad &amp; Glute Armor</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-alpine-navy">Session A: Heavy Lower &amp; Eccentric Quads</h3>
+              <span class="text-xs font-semibold text-slate-500">Tue PM (45–50m)</span>
+            </div>
+            <ul class="text-xs text-slate-700 space-y-1.5 list-disc list-inside">
+              <li><strong>Barbell Back Squat or Trap-Bar Deadlift:</strong> 4x5 @ RPE 8 (2–3m rest)</li>
+              <li><strong>Slow-Eccentric Bulgarian Split Squat:</strong> 3x8/leg (4-sec lower, explode up)</li>
+              <li><strong>Weighted Box Step-Downs (12–18"):</strong> 3x10/leg (controlled heel tap)</li>
+              <li><strong>Weighted Hanging Knee Raises:</strong> 3x10–12 (hip flexor &amp; core durability)</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-alpine-pine">Session B: Unilateral &amp; Posterior Chain</h3>
+              <span class="text-xs font-semibold text-slate-500">Fri AM (40–45m)</span>
+            </div>
+            <ul class="text-xs text-slate-700 space-y-1.5 list-disc list-inside">
+              <li><strong>Single-Leg Romanian Deadlift (DB/BB):</strong> 3x8/leg (3-sec lower)</li>
+              <li><strong>Weighted High Step-Ups (Knee-Height):</strong> 3x10/leg (2-sec balance pause at top)</li>
+              <li><strong>Seated + Standing Bent-Knee Calf Raises:</strong> 3x12–15 (3-sec eccentric lower)</li>
+              <li><strong>Copenhagen Planks + Barefoot Foot Drills:</strong> 3x25s/side + 5m intrinsic foot work</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Supported FKT Crew Readiness Checklist -->
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Supported FKT Crew &amp; Execution Readiness Checklist</h2>
+            <p class="text-xs text-slate-500">Check off milestones as you validate them during spring &amp; summer simulation blocks</p>
+          </div>
+          <span id="checklistProgressBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-sky-100 text-sky-800">0 / 8 Ready</span>
+        </div>
+        <div id="fktChecklistContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== CLOUD SYNC SETTINGS MODAL ==================== -->
+  <div id="cloudModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Automated Cloud Sync Settings</h3>
+            <p class="text-xs text-slate-500">Auto-pulls latest backup on load &amp; auto-saves every edit</p>
+          </div>
+        </div>
+        <button onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Section A: Built-In Cloud Sync -->
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 mb-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Built-In Cloud Backup</span>
+          <span id="modalCloudBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">Connecting...</span>
+        </div>
+        <div class="text-xs text-slate-600 space-y-1">
+          <div>Last Cloud Sync: <strong id="modalLastSyncTime" class="text-slate-800">Never</strong></div>
+          <div class="truncate">Account ID: <code id="modalUserId" class="text-[11px] bg-slate-200/70 px-1.5 py-0.5 rounded text-slate-700">--</code></div>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="pullFromCloud(true)" class="px-3 py-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg transition">
+            Pull Latest from Cloud
+          </button>
+          <button onclick="pushToCloud(true)" class="px-3 py-1.5 text-xs font-semibold bg-alpine-navy hover:bg-alpine-navyDark text-white rounded-lg transition">
+            Force Push to Cloud
+          </button>
+        </div>
+      </div>
+
+      <!-- Section B: Standalone GitHub Gist Sync -->
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Standalone GitHub Gist Sync</span>
+            <p class="text-[11px] text-slate-500">Optional: syncs if you download &amp; run this HTML file locally</p>
+          </div>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-700">
+            <input type="checkbox" id="gistEnabledInput" class="w-4 h-4 rounded text-alpine-pine border-slate-300" />
+            Enable
+          </label>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">GitHub Personal Access Token (<code>gist</code> scope)</label>
+            <input type="password" id="gistTokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Gist ID <span class="font-normal text-slate-400">(leave blank to auto-create private <code>jmt_fkt_backup.json</code>)</span></label>
+            <input type="text" id="gistIdInput" placeholder="Auto-created on first push" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="saveGistSettings()" class="px-3 py-1.5 text-xs font-semibold bg-alpine-pine hover:bg-alpine-pineLight text-white rounded-lg transition">
+            Save Gist Settings
+          </button>
+          <button onclick="pullFromGist(true)" class="px-3 py-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg transition">
+            Test &amp; Pull Gist
+          </button>
+          <button onclick="pushToGist(true)" class="px-3 py-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg transition">
+            Push to Gist Now
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeCloudModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM RESET CONFIRMATION MODAL ==================== -->
+  <div id="resetModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 text-rose-600 mb-3">
+        <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+        <h3 class="text-lg font-bold text-slate-900">Reset All Logged Actuals?</h3>
+      </div>
+      <p class="text-sm text-slate-600 mb-5">
+        This will permanently clear all your entered actual hours, miles, vertical gain, heart rates, notes, and checklist progress. Consider clicking <strong>Backup JSON</strong> first.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          Cancel
+        </button>
+        <button onclick="confirmResetActuals()" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">
+          Yes, Reset Everything
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-alpine-navy text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    Notification
+  </div>
+
+  <!-- ==================== FIREBASE CLOUD SYNC MODULE ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+    const initialToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+    window.FirebaseCloud = {
+      ready: false,
+      user: null,
+      db: null,
+      appId,
+
+      async init() {
+        if (!rawConfig) {
+          return { ok: false, reason: 'No cloud config available (running locally)' };
+        }
+        try {
+          const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+          const app = initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+          this.db = getFirestore(app);
+
+          // RULE 3: Always authenticate BEFORE any Firestore operations
+          if (initialToken) {
+            const cred = await signInWithCustomToken(auth, initialToken);
+            this.user = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            this.user = cred.user;
+          }
+          this.ready = true;
+          return { ok: true, uid: this.user.uid };
+        } catch (err) {
+          console.error('Firebase Cloud init error:', err);
+          return { ok: false, reason: err.message || 'Auth failed' };
+        }
+      },
+
+      async fetchBackup() {
+        if (!this.ready || !this.user || !this.db) return null;
+        // RULE 1: Strict private user path
+        const ref = doc(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'jmt_training', 'backup');
+        const snap = await getDoc(ref);
+        return snap.exists() ? snap.data() : null;
+      },
+
+      async saveBackup(payload) {
+        if (!this.ready || !this.user || !this.db) return false;
+        const ref = doc(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'jmt_training', 'backup');
+        await setDoc(ref, payload);
+        return true;
+      }
+    };
+
+    // Notify main app that module is loaded
+    window.dispatchEvent(new Event('firebase-module-ready'));
+  </script>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & STORAGE KEYS
+    // =========================================================================
+    const STORAGE_KEY_LOGS = 'jmt_fkt_34wk_logs_v1';
+    const STORAGE_KEY_CHECKLIST = 'jmt_fkt_34wk_checklist_v1';
+    const STORAGE_KEY_META = 'jmt_fkt_34wk_meta_v1';
+    const STORAGE_KEY_GIST = 'jmt_fkt_34wk_gist_v1';
+    const START_DATE = new Date(2026, 11, 7); // Mon Dec 7, 2026 (month is 0-indexed)
+    const FKT_TARGET_DATE = new Date(2027, 6, 30); // Fri Jul 30, 2027
+
+    const FKT_CHECKLIST_ITEMS = [
+      { id: 'gut_carbs', title: 'Gut Training: 75–90g Carbs/Hr', desc: 'Consistently tolerate 75–90g carbs/hr during 4+ hr ski tours and mountain runs.' },
+      { id: 'crew_stops', title: 'Sub-3-Minute Crew Aid Swaps', desc: 'Practice rapid trailhead car resupplies (flasks, calories, layers, shoes) under 3 minutes.' },
+      { id: 'night_sim', title: 'Dusk-to-Dawn Night Running', desc: 'Complete overnight/night-loop simulation in Wk 27 with primary + backup headlamp.' },
+      { id: 'foot_care', title: 'Shoe Rotation & Foot Care Protocol', desc: 'Dial in blister prevention, lube, sock swaps, and half-size-up mountain shoes for swelling.' },
+      { id: 'poles', title: 'Trekking Pole Power-Hiking Economy', desc: 'Smooth stow/deploy transitions and rhythmic steep climbing with carbon poles.' },
+      { id: 'altitude', title: 'High-Altitude Acclimation Plan', desc: 'Schedule arrival in Mammoth/Yosemite/Tioga Pass area prior to Jul 30 start window.' },
+      { id: 'crew_sheet', title: 'Crew Spreadsheet & Pacer Handoffs', desc: 'Finalize split sheet for Reds Meadow, VVR/Edison, Muir Trail Ranch, Onion Valley, Whitney Portal.' },
+      { id: 'sleep_plan', title: 'Sleep-Deprivation & Dirt-Nap Strategy', desc: 'Define pacer roles and 20–45 min trailhead/crew sleep blocks for Days 3–6.' }
+    ];
+
+    // =========================================================================
+    // 2. PROGRAMMATIC 34-WEEK (238-DAY) TRAINING PLAN GENERATOR
+    // =========================================================================
+    function addDays(baseDate, days) {
+      const d = new Date(baseDate.getTime());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function formatDateISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateShort(d) {
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    /**
+     * Generates all 34 weeks and 238 daily prescriptions matching the
+     * Bozeman-based JMT Out-and-Back Supported FKT periodization.
+     */
+    function generateTrainingPlan() {
+      const weeks = [];
+
+      for (let w = 1; w <= 34; w++) {
+        const weekStart = addDays(START_DATE, (w - 1) * 7);
+        let phase = 1, phaseName = 'Phase 1: Winter Rebuild & Ski-Vert Base';
+        let weekType = 'Build';
+        let milestone = 'Steep BC Ski Vert + Polarized Base';
+
+        if (w >= 1 && w <= 16) {
+          phase = 1;
+          phaseName = 'Phase 1: Winter Rebuild & Ski-Vert Base';
+          if ([4, 8, 12, 16].includes(w)) {
+            weekType = 'Deload';
+            milestone = 'Recovery & Absorption Week (-30% vol)';
+          } else if (w === 15) {
+            weekType = 'Simulation';
+            milestone = 'Big Ski Block: 7,200 ft Spring Ski Mountaineering Mission';
+          } else {
+            milestone = w <= 3 ? 'Post-100 Rebuild & Strength Habit' : 'Steep Ski-Vert Base + Z2 Run Polarization';
+          }
+        } else if (w >= 17 && w <= 24) {
+          phase = 2;
+          phaseName = 'Phase 2: Spring Transition & Specificity';
+          if ([20, 24].includes(w)) {
+            weekType = 'Deload';
+            milestone = 'Spring Deload & Mobility Reset';
+          } else if (w === 18) {
+            weekType = 'Simulation';
+            milestone = 'Marquee 8,000 ft Ski Mountaineering + Tired-Legs Trail Run';
+          } else if (w === 23) {
+            weekType = 'Simulation';
+            milestone = 'First 2-Day Back-to-Back Trail Sim (33 mi / 9,200 ft)';
+          } else if (w <= 19) {
+            milestone = '50/50 Spring Corn Skiing & Steep Trail Running';
+          } else {
+            milestone = '80% Steep Trail Transition (Bridger Foothills / M-to-Baldy)';
+          }
+        } else if (w >= 25 && w <= 31) {
+          phase = 3;
+          phaseName = 'Phase 3: Peak Volume & Fatigue Sim';
+          if (w === 28) {
+            weekType = 'Deload';
+            milestone = 'Mid-Peak Recovery Week (-35% vol)';
+          } else if (w === 27) {
+            weekType = 'Simulation';
+            milestone = '3-Day JMT Sim #1 (~72 mi / 20,000 ft + Night Loop)';
+          } else if (w === 30) {
+            weekType = 'Simulation';
+            milestone = '3-Day JMT Sim #2 (~78 mi / 21,600 ft Peak Alpine Link-Up)';
+          } else {
+            milestone = 'Peak Mountain Volume (65–85 mi / 18–25k ft)';
+          }
+        } else {
+          phase = 4;
+          phaseName = 'Phase 4: Taper & FKT Execution';
+          weekType = 'Taper';
+          if (w === 32) milestone = 'Taper 1 (~70% vol) + Final 4 hr Full-Kit Dress Rehearsal';
+          if (w === 33) milestone = 'Taper 2 (~50% vol) + Crew & Pacer Final Briefing';
+          if (w === 34) milestone = 'FKT Execution Window Opens Fri, Jul 30 (Yosemite Valley)!';
+        }
+
+        const days = buildWeekDays(w, phase, weekType, weekStart);
+        weeks.push({
+          weekNum: w,
+          startDate: formatDateISO(weekStart),
+          startDateLabel: formatDateShort(weekStart),
+          endDateLabel: formatDateShort(addDays(weekStart, 6)),
+          phase,
+          phaseName,
+          weekType,
+          milestone,
+          days
+        });
+      }
+      return weeks;
+    }
+
+    function buildWeekDays(w, phase, weekType, weekStart) {
+      const isDeload = weekType === 'Deload';
+      const scale = isDeload ? 0.68 : 1.0;
+
+      // Helper to construct a day object
+      const makeDay = (idx, modality, title, prescription, hrs, miles, vert, skiVert, hrZone, isZ2Run, strengthCue) => {
+        const d = addDays(weekStart, idx);
+        return {
+          id: `W${w}-D${idx + 1}`,
+          weekNum: w,
+          dayIdx: idx,
+          dayName: DAY_NAMES[idx],
+          dateISO: formatDateISO(d),
+          dateLabel: formatDateShort(d),
+          modality,
+          title,
+          prescription,
+          targetHours: Number(hrs.toFixed(1)),
+          targetMiles: Number(miles.toFixed(1)),
+          targetVert: Math.round(vert / 50) * 50,
+          targetSkiVert: Math.round(skiVert / 50) * 50,
+          targetTrailVert: Math.round((vert - skiVert) / 50) * 50,
+          hrZone,
+          isZ2Run, // Used to trigger the >150 bpm warning badge
+          strengthCue
+        };
+      };
+
+      // -------------------- PHASE 1 (WEEKS 1–16) --------------------
+      if (phase === 1) {
+        const prog = Math.min(1, (w - 1) / 14); // 0 -> 1 progression
+        const isBigSki = w === 15;
+        return [
+          makeDay(0, 'Rest/Mobility', 'Rest & Mobility Reset',
+            'Full rest from impact. 30 min hip/ankle mobility, foam rolling, or gentle yoga. Prioritize 8.5+ hrs sleep.',
+            0, 0, 0, 0, 'Rest', false, 'Optional Yoga / Mobility'),
+          makeDay(1, 'Steep Trail Run', 'Steep Uphill Threshold Repeats + Strength A',
+            isDeload
+              ? 'Warm up 15m, then 3x6 min steep uphill (15% incline treadmill or College "M") at Z4 (170–182 bpm). Easy jog/hike down.'
+              : 'Warm up 15m, then 4–6x8 min steep uphill (15–20% grade on College "M" or incline treadmill) at Z4 (170–182 bpm). Focus on crisp pole power-hiking.',
+            (1.2 + prog * 0.2) * scale, (6.0 + prog * 1.5) * scale, (2100 + prog * 700) * scale, 0, 'Z4 (170–182 bpm)', false, 'PM: Session A — Heavy Lower & Eccentric Quads (50m)'),
+          makeDay(2, 'Easy Aerobic Run', 'Polarized Aerobic Base Run',
+            'Strict Zone 2 aerobic run on Bozeman trails or roads. Keep HR strictly <148 bpm; hike any pitch that spikes HR.',
+            (1.0 + prog * 0.2) * scale, (6.5 + prog * 1.5) * scale, (500 + prog * 300) * scale, 0, 'Strict Z2 (<148 bpm)', true, 'None'),
+          makeDay(3, 'Backcountry Ski', 'BC Ski Steep Muscular Endurance Laps',
+            isDeload
+              ? 'Easy skin-track laps (Saddle Peak / Bridger sidecountry) at conversational Z2. Keep transitions smooth.'
+              : 'Steep 15–25% skin-track laps (4–5 x 12–15 min) at upper Z3–Z4 (165–178 bpm) with 12 lb pack. Recover on descent.',
+            (1.8 + prog * 0.5) * scale, 0, (2400 + prog * 1200) * scale, (2400 + prog * 1200) * scale, isDeload ? 'Z1–Z2 (<145 bpm)' : 'Z3–Z4 Up (165–178)', false, 'Post-Ski: Core & Foot Prehab (15m)'),
+          makeDay(4, 'Strength + Run', 'Unilateral Durability Strength + Shakeout',
+            'Full-gym Session B (Single-Leg RDL, High Step-Ups, Calf Raises) paired with a short, super-easy shakeout run.',
+            (0.6 + prog * 0.2) * scale, (3.5 + prog * 1.0) * scale, 250 * scale, 0, 'Strict Z1–Z2 (<145 bpm)', true, 'Session B — Unilateral & Posterior (45m)'),
+          makeDay(5, 'Backcountry Ski', isBigSki ? 'Big Spring Ski Mountaineering Mission' : 'Big Steep Backcountry Ski Tour',
+            isBigSki
+              ? 'Marquee 7,200 ft backcountry ski mission (Hyalite / Bridger Ridge / Gallatin Crest). Practice 65–75g carbs/hr fueling all day.'
+              : 'Sustained steep skin-track aerobic base tour (Saddle Peak, Baldy, or Hyalite). Strictly conversational Z1–Z2 (125–145 bpm).',
+            isBigSki ? 6.5 : (3.6 + prog * 1.2) * scale, 0, isBigSki ? 7200 : (3900 + prog * 2100) * scale, isBigSki ? 7200 : (3900 + prog * 2100) * scale, 'Z1–Z2 (125–145 bpm)', false, 'None'),
+          makeDay(6, 'Steep Trail Run', 'Steep Trail Grinder / 15% Incline Pack Hike',
+            'Sustained steep climbing on snow-packed trails (spikes/poles) or 15% incline treadmill with 15 lb pack. Strictly <150 bpm.',
+            (1.7 + prog * 0.5) * scale, (8.0 + prog * 3.0) * scale, (2200 + prog * 1100) * scale, 0, 'Strict Z2 (<150 bpm)', true, 'None')
+        ];
+      }
+
+      // -------------------- PHASE 2 (WEEKS 17–24) --------------------
+      if (phase === 2) {
+        const isEarlySpring = w <= 20; // Wks 17-20 still have spring corn BC skiing
+        const isSkiSim = w === 18;
+        const isTrailSim = w === 23;
+        return [
+          makeDay(0, 'Rest/Mobility', 'Rest & Recovery',
+            'Complete rest from vertical load. 30 min mobility + eccentric calf/Achilles flossing.',
+            0, 0, 0, 0, 'Rest', false, 'Mobility'),
+          makeDay(1, 'Steep Trail Run', 'Steep Uphill Threshold Repeats + Strength A',
+            isDeload
+              ? '4x6 min steep uphill on College "M" or Drinking Horse at Z4. Crisp downhill turnover.'
+              : '5–6x8 min steep uphill on College "M" or Bridger Foothills at Z4 (170–182 bpm). Practice pole stow/deploy.',
+            1.4 * scale, 8.0 * scale, 2800 * scale, 0, 'Z4 (170–182 bpm)', false, 'PM: Session A — Eccentric Quads (45m)'),
+          makeDay(2, 'Easy Aerobic Run', 'Polarized Aerobic Trail Run',
+            'Easy rolling trails around Bozeman (Sypes / Leverich). Strictly <148 bpm.',
+            1.3 * scale, 8.5 * scale, 1000 * scale, 0, 'Strict Z2 (<148 bpm)', true, 'None'),
+          makeDay(3, isEarlySpring ? 'Backcountry Ski' : 'Steep Trail Run',
+            isEarlySpring ? 'Spring Corn BC Ski Laps' : 'Mid-Week Steep Trail Climb (M-to-Baldy)',
+            isEarlySpring
+              ? 'Fast spring corn skin-track laps (2.2 hrs) at steady Z2–Z3. Transition quickly at bottom.'
+              : 'Sustained steep trail climb on Bridger Foothills / M-to-Baldy approach. Focus on fast, relaxed downhill cadence.',
+            2.2 * scale, isEarlySpring ? 0 : 11.0 * scale, 3600 * scale, isEarlySpring ? 3600 * scale : 0, 'Z2 (<150 bpm)', !isEarlySpring, 'Core / Foot Prehab (15m)'),
+          makeDay(4, 'Strength + Run', 'Unilateral Strength + Easy Shakeout',
+            'Session B focusing on weighted high step-ups & single-leg stability, followed by an easy 40–45 min shakeout.',
+            0.8 * scale, 4.5 * scale, 400 * scale, 0, 'Strict Z1–Z2 (<145 bpm)', true, 'Session B — Unilateral (40m)'),
+          makeDay(5, isSkiSim ? 'Multi-Day Sim' : (isTrailSim ? 'Multi-Day Sim' : (isEarlySpring ? 'Backcountry Ski' : 'Steep Trail Run')),
+            isSkiSim ? 'Marquee 8,000 ft Spring Ski Mountaineering' : (isTrailSim ? '2-Day Trail Sim — Day 1 (Steep Mountain)' : (isEarlySpring ? 'Spring Corn Big-Mountain Ski Tour' : 'Long Steep Trail Run (Bridger / Hyalite)')),
+            isSkiSim
+              ? 'Big alpine ski mountaineering objective (~8,000 ft). Dial in 75g carbs/hr and steady all-day Z1–Z2 rhythm.'
+              : isTrailSim
+                ? 'Day 1 of first back-to-back trail sim: 18 mi / 5,000 ft on steep Bozeman trails. Practice 3-min car crew resupply.'
+                : isEarlySpring
+                  ? '4.5–5 hr spring corn ski tour (5,500 ft). Pure aerobic base.'
+                  : '3.5–4 hr steep trail run (16–18 mi / 4,800 ft) on melting-out high approaches. Strictly <150 bpm on climbs.',
+            isSkiSim ? 7.5 : (isTrailSim ? 4.2 : 4.2 * scale),
+            isSkiSim ? 0 : (isTrailSim ? 18.0 : (isEarlySpring ? 0 : 16.5 * scale)),
+            isSkiSim ? 8000 : (isTrailSim ? 5000 : 5200 * scale),
+            (isSkiSim ? 8000 : (isEarlySpring && !isTrailSim ? 5200 * scale : 0)),
+            'Z1–Z2 (<150 bpm)', !isEarlySpring && !isSkiSim, 'None'),
+          makeDay(6, isTrailSim ? 'Multi-Day Sim' : 'Steep Trail Run',
+            isSkiSim ? 'Post-Ski Tired-Legs Trail Run' : (isTrailSim ? '2-Day Trail Sim — Day 2 (Tired Legs)' : 'Steep Trail Grinder'),
+            isSkiSim
+              ? '90-min steady trail run on fatigued legs from yesterday\'s 8k ski day. Keep HR <148 bpm.'
+              : isTrailSim
+                ? 'Day 2 back-to-back: 15 mi / 4,200 ft starting on heavy legs. Focus on steady fueling and relaxed descending.'
+                : '2.5 hr steep trail grinder (11–13 mi / 3,200 ft). Strictly <150 bpm.',
+            isSkiSim ? 1.5 : (isTrailSim ? 3.5 : 2.5 * scale),
+            isSkiSim ? 9.0 : (isTrailSim ? 15.0 : 12.0 * scale),
+            isSkiSim ? 1800 : (isTrailSim ? 4200 : 3200 * scale),
+            0, 'Strict Z2 (<150 bpm)', true, 'None')
+        ];
+      }
+
+      // -------------------- PHASE 3 (WEEKS 25–31) --------------------
+      if (phase === 3) {
+        const isSim1 = w === 27;
+        const isSim2 = w === 30;
+        const isSim = isSim1 || isSim2;
+        return [
+          makeDay(0, 'Rest/Mobility', 'Full Rest / Recovery Walk',
+            'Zero impact. Prioritize sleep, protein, and leg elevation/mobility.',
+            0, 0, 0, 0, 'Rest', false, 'Mobility'),
+          makeDay(1, 'Steep Trail Run', 'Steep Uphill Threshold + Maintenance Strength',
+            isDeload
+              ? '60 min trail run with 4x5 min uphill strides. 25 min maintenance strength.'
+              : '90 min steep trail run with 5x8 min Z4 climbs (2,800 ft) + 25 min Peak Maintenance Strength (Trap-Bar DL + Step-Downs).',
+            (isSim ? 1.2 : 1.5) * scale, (isSim ? 7.5 : 9.5) * scale, (isSim ? 2000 : 2800) * scale, 0, 'Z4 (170–182 bpm)', false, '25m Peak Maintenance Strength'),
+          makeDay(2, 'Easy Aerobic Run', 'Aerobic Trail Run',
+            'Smooth singletrack aerobic volume. Strictly <148 bpm.',
+            (isSim ? 1.2 : 1.5) * scale, (isSim ? 8.0 : 10.0) * scale, (isSim ? 1200 : 1600) * scale, 0, 'Strict Z2 (<148 bpm)', true, 'None'),
+          makeDay(3, isSim ? 'Easy Aerobic Run' : 'Steep Trail Run',
+            isSim ? 'Pre-Sim Shakeout & Gear Prep' : 'Medium-Long Steep Mountain Run',
+            isSim
+              ? 'Easy 45 min shakeout + pack crew bins, headlamps, and nutrition for 3-day simulation.'
+              : '2.5–3 hr steep mountain outing (Hyalite Peak / Bridger Ridge). 4,500–5,500 ft vert, strictly Z2 on climbs.',
+            isSim ? 0.8 : 2.8 * scale, isSim ? 5.0 : 14.0 * scale, isSim ? 500 : 5000 * scale, 0, 'Strict Z2 (<150 bpm)', true, 'None'),
+          makeDay(4, isSim ? 'Multi-Day Sim' : 'Easy Aerobic Run',
+            isSim1 ? '3-Day JMT Sim #1 — Day 1 (Dusk-to-Night Loop)' : (isSim2 ? '3-Day JMT Sim #2 — Day 1 (Alpine Opener)' : 'Easy Shakeout + Mobility'),
+            isSim1
+              ? 'Start late afternoon and run into the night with headlamp (20 mi / 5,500 ft). Practice night navigation & hot food at car.'
+              : isSim2
+                ? 'Day 1 of Peak Sim #2: 22 mi / 6,200 ft steep alpine link-up. Dial in 80g carbs/hr.'
+                : 'Easy 50 min shakeout to flush legs before the big weekend.',
+            isSim1 ? 4.5 : (isSim2 ? 5.0 : 0.9 * scale),
+            isSim1 ? 20.0 : (isSim2 ? 22.0 : 5.5 * scale),
+            isSim1 ? 5500 : (isSim2 ? 6200 : 500 * scale),
+            0, 'Z1–Z2 (<150 bpm)', true, 'None'),
+          makeDay(5, isSim ? 'Multi-Day Sim' : 'Steep Trail Run',
+            isSim1 ? '3-Day JMT Sim #1 — Day 2 (High Passes)' : (isSim2 ? '3-Day JMT Sim #2 — Day 2 (Monster Alpine)' : 'Long Mountain Day 1 (Crew Car Resupply)'),
+            isSim1
+              ? '28 mi / 8,000 ft sustained mountain climbing & descending. Treat car as live crew station (<3 min stops).'
+              : isSim2
+                ? '30 mi / 8,600 ft peak alpine link-up (Hyalite / Gallatin / Bridger). Simulate Yosemite-to-Whitney rhythm.'
+                : '5.5–6 hr big mountain day (22 mi / 7,500 ft). Practice crew-style car resupplies and downhill quad control.',
+            isSim1 ? 6.5 : (isSim2 ? 7.0 : 5.8 * scale),
+            isSim1 ? 28.0 : (isSim2 ? 30.0 : 22.0 * scale),
+            isSim1 ? 8000 : (isSim2 ? 8600 : 7500 * scale),
+            0, 'Z1–Z2 (<150 bpm)', true, 'None'),
+          makeDay(6, isSim ? 'Multi-Day Sim' : 'Steep Trail Run',
+            isSim1 ? '3-Day JMT Sim #1 — Day 3 (Fatigued Grinder)' : (isSim2 ? '3-Day JMT Sim #2 — Day 3 (Deep Fatigue)' : 'Back-to-Back Mountain Day 2'),
+            isSim1
+              ? '24 mi / 6,500 ft on deeply fatigued legs. Focus on relentless forward progress and pole power-hiking.'
+              : isSim2
+                ? '26 mi / 6,800 ft final day of peak simulation. Lock in mental durability and foot care.'
+                : '4.5–5 hr back-to-back mountain run (18 mi / 5,800 ft) on tired legs. Strictly <150 bpm.',
+            isSim1 ? 5.5 : (isSim2 ? 6.0 : 4.8 * scale),
+            isSim1 ? 24.0 : (isSim2 ? 26.0 : 18.0 * scale),
+            isSim1 ? 6500 : (isSim2 ? 6800 : 5800 * scale),
+            0, 'Z1–Z2 (<150 bpm)', true, 'None')
+        ];
+      }
+
+      // -------------------- PHASE 4 (WEEKS 32–34) --------------------
+      if (w === 32) {
+        return [
+          makeDay(0, 'Rest/Mobility', 'Rest & Sleep Banking', 'Full rest. Begin banking 8.5–9 hrs sleep per night.', 0, 0, 0, 0, 'Rest', false, 'Mobility'),
+          makeDay(1, 'Steep Trail Run', 'Short Steep Uphill Strides', '75 min trail run with 4x4 min snappy Z4 uphill efforts to maintain neuromuscular pop.', 1.3, 8.0, 2200, 0, 'Z4 Strides', false, '20m Light Maintenance'),
+          makeDay(2, 'Easy Aerobic Run', 'Easy Aerobic Trail Run', '60 min relaxed singletrack. Strictly <145 bpm.', 1.0, 6.5, 800, 0, 'Strict Z2 (<145 bpm)', true, 'None'),
+          makeDay(3, 'Steep Trail Run', 'Moderate Steep Trail Run', '90 min Bozeman steep trails (3,000 ft). Keep effort controlled.', 1.5, 8.5, 3000, 0, 'Strict Z2 (<148 bpm)', true, 'None'),
+          makeDay(4, 'Rest/Mobility', 'Rest & Gear Check', 'Rest day. Finalize shoe rotation and drop bags.', 0, 0, 0, 0, 'Rest', false, 'None'),
+          makeDay(5, 'Steep Trail Run', 'Final Full-Kit 4-Hr Dress Rehearsal', '4 hr mountain run in exact FKT kit, poles, vest, and nutrition plan (16 mi / 5,000 ft).', 4.0, 16.0, 5000, 0, 'Z1–Z2 (<148 bpm)', true, 'None'),
+          makeDay(6, 'Easy Aerobic Run', 'Easy Recovery Trail Run', '60 min easy flush run on soft trails.', 1.0, 6.0, 600, 0, 'Z1 (<140 bpm)', true, 'None')
+        ];
+      }
+
+      if (w === 33) {
+        return [
+          makeDay(0, 'Rest/Mobility', 'Rest & Crew Logistics', 'Full rest. Confirm pacer schedules and permit/crew checkpoints.', 0, 0, 0, 0, 'Rest', false, 'None'),
+          makeDay(1, 'Steep Trail Run', 'Short Steep Tune-Up', '50 min run with 4x2 min brisk uphill efforts. Stay fresh.', 0.9, 5.5, 1400, 0, 'Z3–Z4 Short', false, 'None'),
+          makeDay(2, 'Easy Aerobic Run', 'Easy Aerobic Shakeout', '45 min easy trail run. Strictly <145 bpm.', 0.8, 5.0, 500, 0, 'Strict Z2 (<145 bpm)', true, 'None'),
+          makeDay(3, 'Easy Aerobic Run', 'Easy Trail Run + Mobility', '60 min relaxed trail run. Hydrate well.', 1.0, 6.0, 800, 0, 'Z1–Z2 (<145 bpm)', true, 'None'),
+          makeDay(4, 'Rest/Mobility', 'Rest & Crew Briefing', 'Full crew & pacer final briefing. Pack vehicle.', 0, 0, 0, 0, 'Rest', false, 'None'),
+          makeDay(5, 'Steep Trail Run', 'Short Mountain Shakeout', '90 min easy mountain hike/run (6 mi / 2,000 ft). Keep legs loose.', 1.5, 6.0, 2000, 0, 'Z1–Z2 (<145 bpm)', true, 'None'),
+          makeDay(6, 'Easy Aerobic Run', 'Travel Prep Shakeout', '35 min easy jog. Carb loading begins mid-week.', 0.6, 4.0, 200, 0, 'Z1 (<138 bpm)', true, 'None')
+        ];
+      }
+
+      // Week 34: FKT Execution Window!
+      return [
+        makeDay(0, 'Rest/Mobility', 'Travel to Sierra / Altitude Arrival', 'Travel to Yosemite / Mammoth area. Hydrate, electrolytes, light walking.', 0, 0, 0, 0, 'Rest', false, 'None'),
+        makeDay(1, 'Easy Aerobic Run', 'Altitude Shakeout Run', '30 min very easy jog at altitude + 4x20s strides.', 0.5, 3.0, 300, 0, 'Z1 (<140 bpm)', true, 'None'),
+        makeDay(2, 'Easy Aerobic Run', 'Easy Shakeout & Crew Staging', '25 min easy jog. Final crew food & gear staging.', 0.4, 2.5, 200, 0, 'Z1 (<138 bpm)', true, 'None'),
+        makeDay(3, 'Rest/Mobility', 'Full Rest, Carb Load & Sleep', 'Feet up, high-carb low-fiber meals, final headlamp/tracker check.', 0, 0, 0, 0, 'Rest', false, 'None'),
+        makeDay(4, 'FKT Attempt', 'JMT Out-and-Back FKT Window Opens! (Day 1)', 'Yosemite Valley (Happy Isles) Southbound start! Stay patient, eat early (75–90g carbs/hr), protect quads.', 16.0, 75.0, 16500, 0, 'Z1–Z2 Endurance', false, 'Supported Crew'),
+        makeDay(5, 'FKT Attempt', 'JMT Out-and-Back FKT — Day 2', 'High Sierra passes southbound toward Mt. Whitney. Execute <3 min crew aid swaps.', 18.0, 75.0, 17500, 0, 'Z1–Z2 Endurance', false, 'Supported Crew'),
+        makeDay(6, 'FKT Attempt', 'JMT Out-and-Back FKT — Day 3 (Mt. Whitney Turnaround)', 'Summit Mt. Whitney and turn Northbound back to Yosemite Valley! Relentless forward progress.', 18.0, 75.0, 17000, 0, 'Z1–Z2 Endurance', false, 'Supported Crew')
+      ];
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE & LOCAL STORAGE
+    // =========================================================================
+    const TRAINING_PLAN = generateTrainingPlan();
+    let userLogs = {};       // keyed by day.id -> { status, hours, miles, vert, hr, strengthDone, notes }
+    let checklistState = {}; // keyed by item.id -> boolean
+    let localUpdatedAt = null;
+    let lastCloudSyncAt = null;
+    let gistConfig = { enabled: false, token: '', gistId: '' };
+    let cloudSyncDebounceTimer = null;
+    let currentWeekNum = 1;
+    let activeTab = 'dashboard';
+    let volumeChartInstance = null;
+    let vertChartInstance = null;
+
+    function loadState() {
+      try {
+        const savedLogs = localStorage.getItem(STORAGE_KEY_LOGS);
+        if (savedLogs) userLogs = JSON.parse(savedLogs);
+        const savedChecklist = localStorage.getItem(STORAGE_KEY_CHECKLIST);
+        if (savedChecklist) checklistState = JSON.parse(savedChecklist);
+        const savedMeta = localStorage.getItem(STORAGE_KEY_META);
+        if (savedMeta) {
+          const meta = JSON.parse(savedMeta);
+          localUpdatedAt = meta.updatedAt || null;
+        }
+        const savedGist = localStorage.getItem(STORAGE_KEY_GIST);
+        if (savedGist) gistConfig = { ...gistConfig, ...JSON.parse(savedGist) };
+      } catch (err) {
+        console.error('Error loading localStorage:', err);
+      }
+    }
+
+    function saveState(skipCloudSync = false) {
+      try {
+        if (!skipCloudSync) {
+          localUpdatedAt = new Date().toISOString();
+        }
+        localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(userLogs));
+        localStorage.setItem(STORAGE_KEY_CHECKLIST, JSON.stringify(checklistState));
+        localStorage.setItem(STORAGE_KEY_META, JSON.stringify({ updatedAt: localUpdatedAt }));
+        if (!skipCloudSync) {
+          scheduleCloudSync();
+        }
+      } catch (err) {
+        console.error('Error saving localStorage:', err);
+      }
+    }
+
+    function setCloudStatusUI(state, text) {
+      const dot = document.getElementById('cloudStatusDot');
+      const label = document.getElementById('cloudStatusText');
+      const badge = document.getElementById('modalCloudBadge');
+      if (!dot || !label) return;
+
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full inline-block';
+      if (state === 'synced') {
+        dot.classList.add('bg-emerald-400');
+        if (badge) { badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800'; badge.textContent = 'Connected & Synced'; }
+      } else if (state === 'syncing') {
+        dot.classList.add('bg-sky-400', 'animate-ping');
+        if (badge) { badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800'; badge.textContent = 'Syncing...'; }
+      } else {
+        dot.classList.add('bg-amber-400');
+        if (badge) { badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800'; badge.textContent = 'Offline (Local Only)'; }
+      }
+
+      const timeEl = document.getElementById('modalLastSyncTime');
+      if (timeEl && lastCloudSyncAt) {
+        timeEl.textContent = new Date(lastCloudSyncAt).toLocaleString();
+      }
+    }
+
+    function scheduleCloudSync() {
+      setCloudStatusUI('syncing', 'Syncing...');
+      clearTimeout(cloudSyncDebounceTimer);
+      cloudSyncDebounceTimer = setTimeout(() => {
+        pushToCloud(false);
+        if (gistConfig.enabled && gistConfig.token) {
+          pushToGist(false);
+        }
+      }, 1000);
+    }
+
+    function buildSyncPayload() {
+      return {
+        version: 1,
+        updatedAt: localUpdatedAt || new Date().toISOString(),
+        userLogs,
+        checklistState
+      };
+    }
+
+    function applyCloudPayload(data, sourceLabel) {
+      if (!data) return;
+      userLogs = data.userLogs || {};
+      checklistState = data.checklistState || {};
+      localUpdatedAt = data.updatedAt || new Date().toISOString();
+      saveState(true); // Save locally without re-triggering push
+      renderDashboard();
+      renderWeeklyView();
+      renderMasterTable();
+      renderChecklist();
+      const timeStr = new Date(localUpdatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      showToast(`Pulled latest ${sourceLabel} backup from ${timeStr}`);
+    }
+
+    async function initCloudSyncOnLoad() {
+      // 1. Try built-in Firebase Cloud Sync
+      if (window.FirebaseCloud) {
+        const res = await window.FirebaseCloud.init();
+        if (res.ok) {
+          const uidEl = document.getElementById('modalUserId');
+          if (uidEl) uidEl.textContent = res.uid;
+          await pullFromCloud(false);
+        } else {
+          setCloudStatusUI('offline', 'Offline (Saved Locally)');
+        }
+      } else {
+        setCloudStatusUI('offline', 'Offline (Saved Locally)');
+      }
+
+      // 2. If GitHub Gist auto-sync is enabled, also pull & compare
+      if (gistConfig.enabled && gistConfig.token && gistConfig.gistId) {
+        await pullFromGist(false);
+      }
+    }
+
+    async function pullFromCloud(forceOverwrite = false) {
+      if (!window.FirebaseCloud || !window.FirebaseCloud.ready) {
+        if (forceOverwrite) showToast('Cloud sync not connected.');
+        return;
+      }
+      try {
+        setCloudStatusUI('syncing', 'Checking Cloud...');
+        const cloudData = await window.FirebaseCloud.fetchBackup();
+        const cloudTime = cloudData && cloudData.updatedAt ? new Date(cloudData.updatedAt).getTime() : 0;
+        const localTime = localUpdatedAt ? new Date(localUpdatedAt).getTime() : 0;
+
+        if (cloudData && (forceOverwrite || cloudTime > localTime)) {
+          applyCloudPayload(cloudData, 'cloud');
+          lastCloudSyncAt = new Date().toISOString();
+          setCloudStatusUI('synced', 'Cloud Synced • Just now');
+        } else if (localTime > cloudTime && (Object.keys(userLogs).length > 0 || Object.keys(checklistState).length > 0)) {
+          // Local is newer -> push up to cloud
+          await pushToCloud(false);
+        } else {
+          lastCloudSyncAt = new Date().toISOString();
+          setCloudStatusUI('synced', 'Cloud Synced • Up to date');
+          if (forceOverwrite) showToast('Already up to date with cloud.');
+        }
+      } catch (err) {
+        console.error('Pull from cloud failed:', err);
+        setCloudStatusUI('offline', 'Offline (Saved Locally)');
+        if (forceOverwrite) showToast('Could not pull from cloud.');
+      }
+    }
+
+    async function pushToCloud(showNotice = false) {
+      if (!window.FirebaseCloud || !window.FirebaseCloud.ready) {
+        setCloudStatusUI('offline', 'Offline (Saved Locally)');
+        if (showNotice) showToast('Cloud sync unavailable; saved locally.');
+        return;
+      }
+      try {
+        setCloudStatusUI('syncing', 'Syncing...');
+        await window.FirebaseCloud.saveBackup(buildSyncPayload());
+        lastCloudSyncAt = new Date().toISOString();
+        setCloudStatusUI('synced', 'Cloud Synced • Just now');
+        if (showNotice) showToast('Force pushed latest log to cloud!');
+      } catch (err) {
+        console.error('Push to cloud failed:', err);
+        setCloudStatusUI('offline', 'Offline (Saved Locally)');
+        if (showNotice) showToast('Cloud push failed; saved locally.');
+      }
+    }
+
+    async function syncNow() {
+      await pullFromCloud(false);
+      if (gistConfig.enabled && gistConfig.token) {
+        await pushToGist(false);
+      }
+      showToast('Sync complete!');
+    }
+
+    // -------------------- OPTIONAL GITHUB GIST SYNC --------------------
+    function openCloudModal() {
+      document.getElementById('gistEnabledInput').checked = !!gistConfig.enabled;
+      document.getElementById('gistTokenInput').value = gistConfig.token || '';
+      document.getElementById('gistIdInput').value = gistConfig.gistId || '';
+      const modal = document.getElementById('cloudModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCloudModal() {
+      const modal = document.getElementById('cloudModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveGistSettings() {
+      gistConfig = {
+        enabled: document.getElementById('gistEnabledInput').checked,
+        token: document.getElementById('gistTokenInput').value.trim(),
+        gistId: document.getElementById('gistIdInput').value.trim()
+      };
+      localStorage.setItem(STORAGE_KEY_GIST, JSON.stringify(gistConfig));
+      showToast('GitHub Gist settings saved!');
+    }
+
+    async function pushToGist(showNotice = false) {
+      if (!gistConfig.token) {
+        if (showNotice) showToast('Enter a GitHub Token first.');
+        return;
+      }
+      try {
+        const body = {
+          description: 'JMT Out-and-Back FKT 34-Week Training Backup',
+          public: false,
+          files: {
+            'jmt_fkt_backup.json': { content: JSON.stringify(buildSyncPayload(), null, 2) }
+          }
+        };
+        const isUpdate = !!gistConfig.gistId;
+        const url = isUpdate ? `https://api.github.com/gists/${gistConfig.gistId}` : 'https://api.github.com/gists';
+        const resp = await fetch(url, {
+          method: isUpdate ? 'PATCH' : 'POST',
+          headers: {
+            'Authorization': `token ${gistConfig.token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+        if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
+        const data = await resp.json();
+        if (!gistConfig.gistId && data.id) {
+          gistConfig.gistId = data.id;
+          localStorage.setItem(STORAGE_KEY_GIST, JSON.stringify(gistConfig));
+          const idInput = document.getElementById('gistIdInput');
+          if (idInput) idInput.value = data.id;
+        }
+        lastCloudSyncAt = new Date().toISOString();
+        setCloudStatusUI('synced', 'Gist Synced • Just now');
+        if (showNotice) showToast('Pushed backup to private GitHub Gist!');
+      } catch (err) {
+        console.error('Gist push error:', err);
+        if (showNotice) showToast('GitHub Gist push failed. Check token/scope.');
+      }
+    }
+
+    async function pullFromGist(forceOverwrite = false) {
+      if (!gistConfig.token || !gistConfig.gistId) {
+        if (forceOverwrite) showToast('Enter GitHub Token & Gist ID to pull.');
+        return;
+      }
+      try {
+        const resp = await fetch(`https://api.github.com/gists/${gistConfig.gistId}`, {
+          headers: {
+            'Authorization': `token ${gistConfig.token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
+        const gist = await resp.json();
+        const file = gist.files && gist.files['jmt_fkt_backup.json'];
+        if (!file || !file.content) throw new Error('Backup file not found in Gist');
+        const data = JSON.parse(file.content);
+        const gistTime = data.updatedAt ? new Date(data.updatedAt).getTime() : 0;
+        const localTime = localUpdatedAt ? new Date(localUpdatedAt).getTime() : 0;
+
+        if (forceOverwrite || gistTime > localTime) {
+          applyCloudPayload(data, 'GitHub Gist');
+          lastCloudSyncAt = new Date().toISOString();
+          setCloudStatusUI('synced', 'Gist Synced • Just now');
+        } else if (forceOverwrite) {
+          showToast('Local data is already up to date with Gist.');
+        }
+      } catch (err) {
+        console.error('Gist pull error:', err);
+        if (forceOverwrite) showToast('Could not pull from GitHub Gist.');
+      }
+    }
+
+    function getDayLog(dayId) {
+      return userLogs[dayId] || {
+        status: 'Planned',
+        hours: '',
+        miles: '',
+        vert: '',
+        hr: '',
+        strengthDone: false,
+        notes: ''
+      };
+    }
+
+    // =========================================================================
+    // 4. AGGREGATION & METRICS CALCULATION
+    // =========================================================================
+    function computeMetrics() {
+      let totalPlanHrs = 0, totalActHrs = 0;
+      let totalPlanMiles = 0, totalActMiles = 0;
+      let totalPlanVert = 0, totalActVert = 0;
+      let totalActiveWorkouts = 0, totalCompletedWorkouts = 0;
+
+      const phaseStats = {
+        1: { name: 'Phase 1: Winter Rebuild', weeks: 'Wks 1–16', planHrs: 0, actHrs: 0, planVert: 0, actVert: 0, color: 'bg-sky-500' },
+        2: { name: 'Phase 2: Spring Transition', weeks: 'Wks 17–24', planHrs: 0, actHrs: 0, planVert: 0, actVert: 0, color: 'bg-alpine-pine' },
+        3: { name: 'Phase 3: Peak Volume', weeks: 'Wks 25–31', planHrs: 0, actHrs: 0, planVert: 0, actVert: 0, color: 'bg-amber-500' },
+        4: { name: 'Phase 4: Taper & FKT', weeks: 'Wks 32–34', planHrs: 0, actHrs: 0, planVert: 0, actVert: 0, color: 'bg-purple-600' },
+      };
+
+      const weekSummaries = TRAINING_PLAN.map(wk => {
+        let wPlanHrs = 0, wActHrs = 0;
+        let wPlanMiles = 0, wActMiles = 0;
+        let wPlanVert = 0, wActVert = 0;
+        let wPlanSkiVert = 0, wPlanTrailVert = 0;
+        let wActive = 0, wDone = 0, wStrengthDone = 0;
+
+        wk.days.forEach(d => {
+          const log = getDayLog(d.id);
+          const actHrs = parseFloat(log.hours) || 0;
+          const actMiles = parseFloat(log.miles) || 0;
+          const actVert = parseFloat(log.vert) || 0;
+
+          wPlanHrs += d.targetHours;
+          wActHrs += actHrs;
+          wPlanMiles += d.targetMiles;
+          wActMiles += actMiles;
+          wPlanVert += d.targetVert;
+          wActVert += actVert;
+          wPlanSkiVert += d.targetSkiVert;
+          wPlanTrailVert += d.targetTrailVert;
+
+          if (d.modality !== 'Rest/Mobility') {
+            wActive++;
+            if (log.status === 'Completed') wDone++;
+          }
+          if (log.strengthDone) wStrengthDone++;
+        });
+
+        totalPlanHrs += wPlanHrs;
+        totalActHrs += wActHrs;
+        totalPlanMiles += wPlanMiles;
+        totalActMiles += wActMiles;
+        totalPlanVert += wPlanVert;
+        totalActVert += wActVert;
+        totalActiveWorkouts += wActive;
+        totalCompletedWorkouts += wDone;
+
+        phaseStats[wk.phase].planHrs += wPlanHrs;
+        phaseStats[wk.phase].actHrs += wActHrs;
+        phaseStats[wk.phase].planVert += wPlanVert;
+        phaseStats[wk.phase].actVert += wActVert;
+
+        return {
+          ...wk,
+          planHrs: wPlanHrs,
+          actHrs: wActHrs,
+          planMiles: wPlanMiles,
+          actMiles: wActMiles,
+          planVert: wPlanVert,
+          actVert: wActVert,
+          planSkiVert: wPlanSkiVert,
+          planTrailVert: wPlanTrailVert,
+          activeCount: wActive,
+          doneCount: wDone,
+          strengthDone: wStrengthDone,
+          pctDone: wActive > 0 ? Math.round((wDone / wActive) * 100) : 0
+        };
+      });
+
+      return {
+        totalPlanHrs, totalActHrs,
+        totalPlanMiles, totalActMiles,
+        totalPlanVert, totalActVert,
+        totalActiveWorkouts, totalCompletedWorkouts,
+        phaseStats,
+        weekSummaries
+      };
+    }
+
+    // =========================================================================
+    // 5. RENDER DASHBOARD & CHARTS
+    // =========================================================================
+    function renderDashboard() {
+      const m = computeMetrics();
+
+      // KPI 1: Hours
+      const hrsPct = m.totalPlanHrs > 0 ? Math.min(100, Math.round((m.totalActHrs / m.totalPlanHrs) * 100)) : 0;
+      document.getElementById('kpi-hours-actual').textContent = m.totalActHrs.toFixed(1);
+      document.getElementById('kpi-hours-planned').textContent = Math.round(m.totalPlanHrs).toLocaleString();
+      document.getElementById('kpi-hours-pct').textContent = `${hrsPct}%`;
+      document.getElementById('kpi-hours-bar').style.width = `${hrsPct}%`;
+
+      // KPI 2: Miles
+      const miPct = m.totalPlanMiles > 0 ? Math.min(100, Math.round((m.totalActMiles / m.totalPlanMiles) * 100)) : 0;
+      document.getElementById('kpi-miles-actual').textContent = m.totalActMiles.toFixed(1);
+      document.getElementById('kpi-miles-planned').textContent = Math.round(m.totalPlanMiles).toLocaleString();
+      document.getElementById('kpi-miles-pct').textContent = `${miPct}%`;
+      document.getElementById('kpi-miles-bar').style.width = `${miPct}%`;
+
+      // KPI 3: Vert
+      const vertPct = m.totalPlanVert > 0 ? Math.min(100, Math.round((m.totalActVert / m.totalPlanVert) * 100)) : 0;
+      document.getElementById('kpi-vert-actual').textContent = Math.round(m.totalActVert).toLocaleString();
+      document.getElementById('kpi-vert-planned').textContent = Math.round(m.totalPlanVert).toLocaleString();
+      document.getElementById('kpi-vert-pct').textContent = `${vertPct}%`;
+      document.getElementById('kpi-vert-bar').style.width = `${vertPct}%`;
+
+      // KPI 4: Workouts
+      const wkPct = m.totalActiveWorkouts > 0 ? Math.min(100, Math.round((m.totalCompletedWorkouts / m.totalActiveWorkouts) * 100)) : 0;
+      document.getElementById('kpi-workouts-actual').textContent = m.totalCompletedWorkouts;
+      document.getElementById('kpi-workouts-planned').textContent = m.totalActiveWorkouts;
+      document.getElementById('kpi-workouts-pct').textContent = `${wkPct}%`;
+      document.getElementById('kpi-workouts-bar').style.width = `${wkPct}%`;
+
+      // KPI 5: Countdown
+      const now = new Date();
+      const diffDays = Math.max(0, Math.ceil((FKT_TARGET_DATE - now) / (1000 * 60 * 60 * 24)));
+      document.getElementById('kpi-countdown-days').textContent = diffDays;
+
+      // 4-Phase Progress Cards
+      const phaseGrid = document.getElementById('phaseProgressGrid');
+      phaseGrid.innerHTML = Object.values(m.phaseStats).map(p => {
+        const pctH = p.planHrs > 0 ? Math.min(100, Math.round((p.actHrs / p.planHrs) * 100)) : 0;
+        return `
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-slate-500 uppercase">${p.weeks}</span>
+              <span class="text-xs font-bold text-slate-700">${pctH}%</span>
+            </div>
+            <h3 class="text-sm font-bold text-slate-800 mb-2">${p.name}</h3>
+            <div class="w-full bg-slate-100 rounded-full h-2 mb-3 overflow-hidden">
+              <div class="${p.color} h-2 rounded-full transition-all duration-300" style="width: ${pctH}%"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-600">
+              <span><strong>${p.actHrs.toFixed(1)}</strong> / ${Math.round(p.planHrs)} hrs</span>
+              <span><strong>${Math.round(p.actVert).toLocaleString()}</strong> / ${Math.round(p.planVert).toLocaleString()} ft</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderCharts(m.weekSummaries);
+    }
+
+    function renderCharts(weekSummaries) {
+      const labels = weekSummaries.map(w => `W${w.weekNum}`);
+      const planHrs = weekSummaries.map(w => Number(w.planHrs.toFixed(1)));
+      const actHrs = weekSummaries.map(w => Number(w.actHrs.toFixed(1)));
+      const planSkiVert = weekSummaries.map(w => w.planSkiVert);
+      const planTrailVert = weekSummaries.map(w => w.planTrailVert);
+      const actVert = weekSummaries.map(w => w.actVert);
+
+      // Chart 1: Volume Progression
+      const ctxVol = document.getElementById('volumeChart').getContext('2d');
+      if (volumeChartInstance) volumeChartInstance.destroy();
+      volumeChartInstance = new Chart(ctxVol, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Planned Hours',
+              data: planHrs,
+              backgroundColor: 'rgba(31, 58, 82, 0.22)',
+              borderColor: 'rgba(31, 58, 82, 0.5)',
+              borderWidth: 1,
+              borderRadius: 4,
+              order: 2
+            },
+            {
+              label: 'Actual Logged Hours',
+              data: actHrs,
+              backgroundColor: '#0EA5E9',
+              borderRadius: 4,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: 'Hours' } },
+            x: { grid: { display: false } }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // Chart 2: Vertical Gain by Sport
+      const ctxVert = document.getElementById('vertChart').getContext('2d');
+      if (vertChartInstance) vertChartInstance.destroy();
+      vertChartInstance = new Chart(ctxVert, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Planned BC Ski Vert',
+              data: planSkiVert,
+              backgroundColor: 'rgba(14, 165, 233, 0.75)',
+              stack: 'planned',
+              order: 2
+            },
+            {
+              label: 'Planned Trail Run Vert',
+              data: planTrailVert,
+              backgroundColor: 'rgba(46, 91, 78, 0.8)',
+              stack: 'planned',
+              order: 2
+            },
+            {
+              label: 'Actual Logged Vert',
+              data: actVert,
+              type: 'line',
+              borderColor: '#D97706',
+              backgroundColor: '#D97706',
+              borderWidth: 2.5,
+              pointRadius: 3,
+              tension: 0.25,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: { beginAtZero: true, stacked: false, title: { display: true, text: 'Vertical Gain (ft)' } },
+            x: { stacked: true, grid: { display: false } }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. RENDER WEEKLY & DAILY LOG (INTERACTIVE INPUTS)
+    // =========================================================================
+    function populateWeekSelector() {
+      const sel = document.getElementById('weekSelector');
+      sel.innerHTML = TRAINING_PLAN.map(wk => {
+        const tag = wk.weekType === 'Build' ? '' : ` [${wk.weekType}]`;
+        return `<option value="${wk.weekNum}">Week ${wk.weekNum}: ${wk.startDateLabel} – ${wk.endDateLabel}${tag}</option>`;
+      }).join('');
+      sel.value = currentWeekNum;
+    }
+
+    function getModalityBadge(modality) {
+      const map = {
+        'Steep Trail Run': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'Backcountry Ski': 'bg-sky-100 text-sky-800 border-sky-200',
+        'Easy Aerobic Run': 'bg-teal-50 text-teal-800 border-teal-200',
+        'Multi-Day Sim': 'bg-amber-100 text-amber-900 border-amber-300',
+        'Strength + Run': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        'Rest/Mobility': 'bg-slate-100 text-slate-600 border-slate-200',
+        'FKT Attempt': 'bg-rose-100 text-rose-900 border-rose-300'
+      };
+      return map[modality] || 'bg-slate-100 text-slate-700';
+    }
+
+    function renderWeeklyView() {
+      document.getElementById('weekSelector').value = currentWeekNum;
+      const m = computeMetrics();
+      const wk = m.weekSummaries[currentWeekNum - 1];
+
+      // Week Type Styling
+      const typeColors = {
+        'Build': 'bg-slate-100 text-slate-700',
+        'Deload': 'bg-alpine-sage text-alpine-pine border border-emerald-200',
+        'Simulation': 'bg-amber-100 text-amber-800 border border-amber-300',
+        'Taper': 'bg-purple-100 text-purple-800 border border-purple-200'
+      };
+
+      // Summary Bar
+      document.getElementById('weekSummaryBar').innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${typeColors[wk.weekType]}">${wk.weekType} Week</span>
+          <span class="text-sm font-bold text-slate-800">${wk.phaseName}</span>
+          <span class="text-xs text-slate-500 hidden sm:inline">&bull; ${wk.milestone}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+          <div><span class="text-slate-500">Hours:</span> <strong class="text-slate-900">${wk.actHrs.toFixed(1)}</strong> / ${wk.planHrs.toFixed(1)}</div>
+          <div><span class="text-slate-500">Miles:</span> <strong class="text-slate-900">${wk.actMiles.toFixed(1)}</strong> / ${wk.planMiles.toFixed(1)}</div>
+          <div><span class="text-slate-500">Vert:</span> <strong class="text-slate-900">${Math.round(wk.actVert).toLocaleString()}</strong> / ${Math.round(wk.planVert).toLocaleString()} ft</div>
+          <div><span class="text-slate-500">Strength:</span> <strong class="text-alpine-pine">${wk.strengthDone}</strong> done</div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${wk.pctDone === 100 ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">${wk.pctDone}% Done</span>
+        </div>
+      `;
+
+      // Daily Cards
+      const container = document.getElementById('dailyCardsContainer');
+      container.innerHTML = wk.days.map(day => {
+        const log = getDayLog(day.id);
+        const hrVal = parseInt(log.hr);
+        const showZ2Warning = day.isZ2Run && !isNaN(hrVal) && hrVal > 150;
+        const isCompleted = log.status === 'Completed';
+
+        return `
+          <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border ${isCompleted ? 'border-emerald-300 bg-emerald-50/15' : 'border-slate-200'} transition">
+            <!-- Top Row: Date, Modality, Title, 1-Click Button -->
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-alpine-navy bg-slate-100 px-2 py-0.5 rounded">${day.dayName}, ${day.dateLabel}</span>
+                  <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${getModalityBadge(day.modality)}">${day.modality}</span>
+                  <span class="text-xs font-medium text-slate-500">HR Target: <strong class="text-slate-700">${day.hrZone}</strong></span>
+                  ${showZ2Warning ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">⚠ Above Z2 Cap: >150 bpm</span>` : ''}
+                </div>
+                <h3 class="text-base font-bold text-slate-900">${day.title}</h3>
+                <p class="text-sm text-slate-600 mt-1">${day.prescription}</p>
+                ${day.strengthCue && day.strengthCue !== 'None' ? `<div class="mt-1.5 text-xs font-semibold text-alpine-pine">🏋️ Strength / Secondary: ${day.strengthCue}</div>` : ''}
+              </div>
+
+              <div class="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
+                <button onclick="logAsPlanned('${day.id}')" class="px-3 py-1.5 text-xs font-semibold bg-alpine-pine hover:bg-alpine-pineLight text-white rounded-lg shadow-sm transition whitespace-nowrap">
+                  ✓ Log as Planned
+                </button>
+                <div class="text-xs text-slate-500 text-right">
+                  Plan: <strong>${day.targetHours}h</strong> &bull; <strong>${day.targetMiles}mi</strong> &bull; <strong>${day.targetVert.toLocaleString()}ft</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive User Inputs Row -->
+            <div class="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 items-end">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Status</label>
+                <select onchange="updateDayField('${day.id}', 'status', this.value)" class="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                  <option value="Planned" ${log.status === 'Planned' ? 'selected' : ''}>Planned</option>
+                  <option value="Completed" ${log.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                  <option value="Partial" ${log.status === 'Partial' ? 'selected' : ''}>Partial</option>
+                  <option value="Skipped" ${log.status === 'Skipped' ? 'selected' : ''}>Skipped</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Actual Hrs</label>
+                <input type="number" step="0.1" min="0" placeholder="${day.targetHours}" value="${log.hours}"
+                  onchange="updateDayField('${day.id}', 'hours', this.value)"
+                  class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Actual Miles</label>
+                <input type="number" step="0.1" min="0" placeholder="${day.targetMiles}" value="${log.miles}"
+                  onchange="updateDayField('${day.id}', 'miles', this.value)"
+                  class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Actual Vert (ft)</label>
+                <input type="number" step="50" min="0" placeholder="${day.targetVert}" value="${log.vert}"
+                  onchange="updateDayField('${day.id}', 'vert', this.value)"
+                  class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Avg HR (bpm)</label>
+                <input type="number" step="1" min="60" max="220" placeholder="e.g. 142" value="${log.hr}"
+                  onchange="updateDayField('${day.id}', 'hr', this.value)"
+                  class="w-full px-2.5 py-1.5 text-xs rounded-lg border ${showZ2Warning ? 'border-amber-400 bg-amber-50' : 'border-slate-300'} focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+              </div>
+
+              <div class="flex items-center h-8">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700">
+                  <input type="checkbox" ${log.strengthDone ? 'checked' : ''}
+                    onchange="updateDayField('${day.id}', 'strengthDone', this.checked)"
+                    class="w-4 h-4 rounded text-alpine-pine border-slate-300 focus:ring-alpine-pine" />
+                  Strength Done
+                </label>
+              </div>
+
+              <div class="col-span-2 sm:col-span-4 lg:col-span-1">
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Notes</label>
+                <input type="text" placeholder="Trail, feel, fueling..." value="${(log.notes || '').replace(/"/g, '&quot;')}"
+                  onchange="updateDayField('${day.id}', 'notes', this.value)"
+                  class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateDayField(dayId, field, value) {
+      if (!userLogs[dayId]) {
+        userLogs[dayId] = { status: 'Planned', hours: '', miles: '', vert: '', hr: '', strengthDone: false, notes: '' };
+      }
+      userLogs[dayId][field] = value;
+      saveState();
+      renderWeeklyView();
+      renderDashboard();
+      renderMasterTable();
+    }
+
+    function logAsPlanned(dayId) {
+      let targetDay = null;
+      for (const wk of TRAINING_PLAN) {
+        const found = wk.days.find(d => d.id === dayId);
+        if (found) { targetDay = found; break; }
+      }
+      if (!targetDay) return;
+
+      const existing = getDayLog(dayId);
+      userLogs[dayId] = {
+        ...existing,
+        status: 'Completed',
+        hours: targetDay.targetHours,
+        miles: targetDay.targetMiles,
+        vert: targetDay.targetVert,
+        strengthDone: targetDay.strengthCue && targetDay.strengthCue.includes('Session') ? true : existing.strengthDone
+      };
+      saveState();
+      renderWeeklyView();
+      renderDashboard();
+      renderMasterTable();
+      showToast(`Logged ${targetDay.dayName} (${targetDay.dateLabel}) as planned!`);
+    }
+
+    function selectWeek(wkNum) {
+      currentWeekNum = Math.max(1, Math.min(34, wkNum));
+      renderWeeklyView();
+    }
+
+    function changeWeek(delta) {
+      selectWeek(currentWeekNum + delta);
+    }
+
+    function jumpToCurrentWeek() {
+      const now = new Date();
+      const diffDays = Math.floor((now - START_DATE) / (1000 * 60 * 60 * 24));
+      const wk = Math.floor(diffDays / 7) + 1;
+      selectWeek(Math.max(1, Math.min(34, wk)));
+    }
+
+    // =========================================================================
+    // 7. RENDER 34-WEEK MASTER SCHEDULE
+    // =========================================================================
+    function renderMasterTable() {
+      const phaseFilter = document.getElementById('masterPhaseFilter').value;
+      const typeFilter = document.getElementById('masterTypeFilter').value;
+      const m = computeMetrics();
+
+      const filtered = m.weekSummaries.filter(wk => {
+        if (phaseFilter !== 'all' && String(wk.phase) !== phaseFilter) return false;
+        if (typeFilter !== 'all' && wk.weekType !== typeFilter) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('masterTableBody');
+      tbody.innerHTML = filtered.map(wk => {
+        const rowBg = wk.weekType === 'Deload' ? 'bg-alpine-sage/50 hover:bg-alpine-sage'
+          : wk.weekType === 'Simulation' ? 'bg-amber-50/60 hover:bg-amber-100/60'
+          : 'hover:bg-slate-50';
+
+        const badge = wk.weekType === 'Deload' ? 'bg-emerald-100 text-emerald-800'
+          : wk.weekType === 'Simulation' ? 'bg-amber-100 text-amber-800'
+          : wk.weekType === 'Taper' ? 'bg-purple-100 text-purple-800'
+          : 'bg-slate-100 text-slate-700';
+
+        return `
+          <tr onclick="openWeekFromMaster(${wk.weekNum})" class="${rowBg} cursor-pointer transition">
+            <td class="px-4 py-3 font-bold text-alpine-navy">W${wk.weekNum}</td>
+            <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${wk.startDateLabel}</td>
+            <td class="px-4 py-3 text-slate-700 font-medium">P${wk.phase}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${badge}">${wk.weekType}</span></td>
+            <td class="px-4 py-3 text-right whitespace-nowrap"><strong class="text-slate-900">${wk.actHrs.toFixed(1)}</strong> <span class="text-slate-400">/ ${wk.planHrs.toFixed(1)}</span></td>
+            <td class="px-4 py-3 text-right whitespace-nowrap"><strong class="text-slate-900">${wk.actMiles.toFixed(1)}</strong> <span class="text-slate-400">/ ${wk.planMiles.toFixed(1)}</span></td>
+            <td class="px-4 py-3 text-right whitespace-nowrap"><strong class="text-slate-900">${Math.round(wk.actVert).toLocaleString()}</strong> <span class="text-slate-400">/ ${Math.round(wk.planVert).toLocaleString()}</span></td>
+            <td class="px-4 py-3 text-xs text-slate-600 max-w-xs truncate">${wk.milestone}</td>
+            <td class="px-4 py-3 text-right">
+              <span class="px-2 py-0.5 rounded text-xs font-bold ${wk.pctDone === 100 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">${wk.pctDone}%</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openWeekFromMaster(wkNum) {
+      currentWeekNum = wkNum;
+      switchTab('weekly');
+      renderWeeklyView();
+    }
+
+    // =========================================================================
+    // 8. TAB NAVIGATION, CHECKLIST, EXPORT/IMPORT & INITIALIZATION
+    // =========================================================================
+    function switchTab(tabName) {
+      activeTab = tabName;
+      const tabs = ['dashboard', 'weekly', 'master', 'reference'];
+      tabs.forEach(t => {
+        const section = document.getElementById(`tab-${t}`);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (section) {
+          if (t === tabName) {
+            section.classList.remove('hidden');
+          } else {
+            section.classList.add('hidden');
+          }
+        }
+        if (navBtn) {
+          if (t === tabName) {
+            navBtn.classList.remove('tab-inactive');
+            navBtn.classList.add('tab-active');
+          } else {
+            navBtn.classList.remove('tab-active');
+            navBtn.classList.add('tab-inactive');
+          }
+        }
+      });
+
+      if (tabName === 'dashboard') {
+        renderDashboard();
+      } else if (tabName === 'weekly') {
+        renderWeeklyView();
+      } else if (tabName === 'master') {
+        renderMasterTable();
+      } else if (tabName === 'reference') {
+        renderChecklist();
+      }
+    }
+
+    function toggleChecklist(itemId, isChecked) {
+      checklistState[itemId] = !!isChecked;
+      saveState();
+      renderChecklist();
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('fktChecklistContainer');
+      const badge = document.getElementById('checklistProgressBadge');
+      if (!container) return;
+
+      let doneCount = 0;
+      container.innerHTML = FKT_CHECKLIST_ITEMS.map(item => {
+        const checked = !!checklistState[item.id];
+        if (checked) doneCount++;
+        return `
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border ${checked ? 'border-emerald-300 bg-alpine-sage/40' : 'border-slate-200 bg-slate-50/60'} cursor-pointer hover:bg-slate-100/70 transition">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChecklist('${item.id}', this.checked)"
+              class="mt-0.5 w-4 h-4 rounded text-alpine-pine border-slate-300 focus:ring-alpine-pine" />
+            <div>
+              <div class="text-sm font-bold ${checked ? 'line-through text-slate-500' : 'text-slate-800'}">${item.title}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${item.desc}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+      if (badge) {
+        badge.textContent = `${doneCount} / ${FKT_CHECKLIST_ITEMS.length} Ready`;
+      }
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('resetModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('resetModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function confirmResetActuals() {
+      userLogs = {};
+      checklistState = {};
+      localUpdatedAt = new Date().toISOString();
+      saveState();
+      closeResetModal();
+      renderDashboard();
+      renderWeeklyView();
+      renderMasterTable();
+      renderChecklist();
+      showToast('All logged actuals and checklist items have been reset.');
+    }
+
+    function exportJSON() {
+      const payload = buildSyncPayload();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `jmt_fkt_training_backup_${formatDateISO(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded JSON backup!');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON structure');
+          userLogs = parsed.userLogs || {};
+          checklistState = parsed.checklistState || {};
+          localUpdatedAt = parsed.updatedAt || new Date().toISOString();
+          saveState();
+          renderDashboard();
+          renderWeeklyView();
+          renderMasterTable();
+          renderChecklist();
+          showToast('Imported training log from JSON backup!');
+        } catch (err) {
+          console.error('JSON import error:', err);
+          showToast('Could not import file: invalid JSON format.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCSV() {
+      const headers = [
+        'Week', 'Date', 'Day', 'Phase', 'WeekType', 'Modality', 'WorkoutTitle',
+        'TargetHours', 'TargetMiles', 'TargetVert', 'HRZone',
+        'Status', 'ActualHours', 'ActualMiles', 'ActualVert', 'ActualHR', 'StrengthDone', 'Notes'
+      ];
+      const rows = [headers.join(',')];
+
+      TRAINING_PLAN.forEach(wk => {
+        wk.days.forEach(d => {
+          const log = getDayLog(d.id);
+          const vals = [
+            wk.weekNum,
+            d.dateISO,
+            d.dayName,
+            `"${wk.phaseName.replace(/"/g, '""')}"`,
+            wk.weekType,
+            `"${d.modality.replace(/"/g, '""')}"`,
+            `"${d.title.replace(/"/g, '""')}"`,
+            d.targetHours,
+            d.targetMiles,
+            d.targetVert,
+            `"${d.hrZone.replace(/"/g, '""')}"`,
+            log.status || 'Planned',
+            log.hours !== '' ? log.hours : '',
+            log.miles !== '' ? log.miles : '',
+            log.vert !== '' ? log.vert : '',
+            log.hr !== '' ? log.hr : '',
+            log.strengthDone ? 'Yes' : 'No',
+            `"${String(log.notes || '').replace(/"/g, '""')}"`
+          ];
+          rows.push(vals.join(','));
+        });
+      });
+
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `jmt_fkt_training_log_${formatDateISO(new Date())}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported training log to CSV!');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 3200);
+    }
+
+    function initApp() {
+      loadState();
+      populateWeekSelector();
+      renderDashboard();
+      renderWeeklyView();
+      renderMasterTable();
+      renderChecklist();
+
+      if (window.FirebaseCloud) {
+        initCloudSyncOnLoad();
+      } else {
+        window.addEventListener('firebase-module-ready', () => {
+          initCloudSyncOnLoad();
+        }, { once: true });
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
