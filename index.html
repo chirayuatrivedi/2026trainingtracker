@@ -1219,6 +1219,38 @@
     }
 
     // -------------------- OPTIONAL GITHUB GIST SYNC --------------------
+    function extractGistId(raw) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return '';
+      // Support full gist.github.com URLs as well as raw Gist IDs
+      const match = trimmed.match(/([a-f0-9]{20,})/i);
+      return match ? match[1] : trimmed;
+    }
+
+    function readGistInputsIntoConfig(persist = true) {
+      const enabledEl = document.getElementById('gistEnabledInput');
+      const tokenEl = document.getElementById('gistTokenInput');
+      const idEl = document.getElementById('gistIdInput');
+
+      if (enabledEl && tokenEl && idEl) {
+        const cleanId = extractGistId(idEl.value);
+        idEl.value = cleanId;
+        gistConfig = {
+          enabled: enabledEl.checked,
+          token: tokenEl.value.trim(),
+          gistId: cleanId
+        };
+        if (persist) {
+          try {
+            localStorage.setItem(STORAGE_KEY_GIST, JSON.stringify(gistConfig));
+          } catch (e) {
+            console.warn('Could not persist gistConfig to localStorage:', e);
+          }
+        }
+      }
+      return gistConfig;
+    }
+
     function openCloudModal() {
       document.getElementById('gistEnabledInput').checked = !!gistConfig.enabled;
       document.getElementById('gistTokenInput').value = gistConfig.token || '';
@@ -1235,16 +1267,12 @@
     }
 
     function saveGistSettings() {
-      gistConfig = {
-        enabled: document.getElementById('gistEnabledInput').checked,
-        token: document.getElementById('gistTokenInput').value.trim(),
-        gistId: document.getElementById('gistIdInput').value.trim()
-      };
-      localStorage.setItem(STORAGE_KEY_GIST, JSON.stringify(gistConfig));
+      readGistInputsIntoConfig(true);
       showToast('GitHub Gist settings saved!');
     }
 
     async function pushToGist(showNotice = false) {
+      if (showNotice) readGistInputsIntoConfig(true);
       if (!gistConfig.token) {
         if (showNotice) showToast('Enter a GitHub Token first.');
         return;
@@ -1262,7 +1290,7 @@
         const resp = await fetch(url, {
           method: isUpdate ? 'PATCH' : 'POST',
           headers: {
-            'Authorization': `token ${gistConfig.token}`,
+            'Authorization': `Bearer ${gistConfig.token}`,
             'Accept': 'application/vnd.github+json',
             'Content-Type': 'application/json'
           },
@@ -1272,7 +1300,9 @@
         const data = await resp.json();
         if (!gistConfig.gistId && data.id) {
           gistConfig.gistId = data.id;
-          localStorage.setItem(STORAGE_KEY_GIST, JSON.stringify(gistConfig));
+          try {
+            localStorage.setItem(STORAGE_KEY_GIST, JSON.stringify(gistConfig));
+          } catch (e) {}
           const idInput = document.getElementById('gistIdInput');
           if (idInput) idInput.value = data.id;
         }
@@ -1281,7 +1311,41 @@
         if (showNotice) showToast('Pushed backup to private GitHub Gist!');
       } catch (err) {
         console.error('Gist push error:', err);
-        if (showNotice) showToast('GitHub Gist push failed. Check token/scope.');
+        if (showNotice) showToast(`GitHub Gist push failed (${err.message}). Check token/scope.`);
+      }
+    }
+
+    async function pullFromGist(forceOverwrite = false) {
+      if (forceOverwrite) readGistInputsIntoConfig(true);
+      if (!gistConfig.token || !gistConfig.gistId) {
+        if (forceOverwrite) showToast('Enter GitHub Token & Gist ID to pull.');
+        return;
+      }
+      try {
+        const resp = await fetch(`https://api.github.com/gists/${gistConfig.gistId}`, {
+          headers: {
+            'Authorization': `Bearer ${gistConfig.token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
+        const gist = await resp.json();
+        const file = gist.files && (gist.files['jmt_fkt_backup.json'] || Object.values(gist.files)[0]);
+        if (!file || !file.content) throw new Error('Backup file not found in Gist');
+        const data = JSON.parse(file.content);
+        const gistTime = data.updatedAt ? new Date(data.updatedAt).getTime() : 0;
+        const localTime = localUpdatedAt ? new Date(localUpdatedAt).getTime() : 0;
+
+        if (forceOverwrite || gistTime > localTime) {
+          applyCloudPayload(data, 'GitHub Gist');
+          lastCloudSyncAt = new Date().toISOString();
+          setCloudStatusUI('synced', 'Gist Synced • Just now');
+        } else if (forceOverwrite) {
+          showToast('Local data is already up to date with Gist.');
+        }
+      } catch (err) {
+        console.error('Gist pull error:', err);
+        if (forceOverwrite) showToast(`Could not pull from GitHub Gist (${err.message}).`);
       }
     }
 
